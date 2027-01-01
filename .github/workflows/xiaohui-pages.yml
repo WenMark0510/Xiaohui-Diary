@@ -164,10 +164,22 @@ jobs:
                   await page.waitForSelector('#activity');
                   assert.equal(await page.locator('meta[name="viewport"]').getAttribute('content'),'width=device-width,initial-scale=1,viewport-fit=cover');
                   assert(await page.evaluate(()=>catSoundUrls.meow.startsWith('data:audio/mpeg;base64,')&&catSoundUrls.purr.startsWith('data:audio/mpeg;base64,')));
+                  await page.locator('.cat-audio-settings summary').click();
                   await page.click('#soundMeow');
                   await page.waitForFunction(()=>document.querySelector('#soundStatus').textContent.includes('喵～'),{},{timeout:12000});
                   await page.click('#soundPurr');
                   await page.waitForFunction(()=>document.querySelector('#soundStatus').textContent.includes('呼噜呼噜'),{},{timeout:12000});
+                  await page.locator('.cat-audio-settings summary').click();
+                  await page.click('#callPet');
+                  await page.waitForFunction(()=>document.querySelector('#soundStatus').textContent.includes('喵～'),{},{timeout:12000});
+                  await page.evaluate(()=>{for(let i=0;i<5;i++)document.querySelector('#callPet').click()});
+                  assert(await page.evaluate(()=>annoyanceActive()&&document.querySelector('#pet').classList.contains('annoyed')));
+                  await page.evaluate(()=>{annoyedUntil=Date.now()-1;ambient();attentionEvents=[]});
+                  assert(await page.evaluate(()=>!annoyanceActive()&&!document.querySelector('#pet').classList.contains('annoyed')));
+                  await page.evaluate(()=>{for(let i=0;i<6;i++)document.querySelector('#petcare').click()});
+                  assert(await page.evaluate(()=>annoyanceActive()));
+                  await page.evaluate(()=>{annoyedUntil=Date.now()-1;ambient();attentionEvents=[]});
+
 
                   assert.equal(await page.evaluate(()=>catPhase(8)),'morning');
                   assert.equal(await page.evaluate(()=>catPhase(13)),'day');
