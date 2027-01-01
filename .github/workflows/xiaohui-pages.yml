@@ -65,6 +65,68 @@ jobs:
           (p/'NOTICE.txt').write_text('JMdict dictionary data by Electronic Dictionary Research and Development Group (EDRDG), Jim Breen and contributors. https://www.edrdg.org/wiki/JMdict-EDICT_Dictionary_Project.html\nLicensed CC BY-SA 4.0 https://creativecommons.org/licenses/by-sa/4.0/\nConverted to JSON by scriptin/jmdict-simplified, then normalized and sharded for this game. Source release: '+release['html_url']+'\n',encoding='utf-8')
           print('JMdict entries:',meta['entries'],'forms:',meta['forms'])
           PY
+      - name: Check JavaScript and test mobile game
+        run: |
+          python3 - <<'PY'
+          import re
+          from pathlib import Path
+          s=Path('site/index.html').read_text()
+          js=re.findall(r'<script>(.*?)</script>',s,re.S)
+          assert len(js)==1
+          Path('/tmp/xiaohui-script.js').write_text(js[0])
+          PY
+          node --check /tmp/xiaohui-script.js
+          npm install --prefix /tmp/xiaohui-test --no-audit --no-fund playwright-core@1.51.1
+          export CHROME_BIN="$(command -v google-chrome || command -v chromium || command -v chromium-browser)"
+          test -n "$CHROME_BIN"
+          python3 -m http.server 8765 --directory site >/tmp/xiaohui-server.log 2>&1 &
+          trap 'kill $!' EXIT
+          cat >/tmp/xiaohui-test/smoke.cjs <<'JS'
+          const {chromium}=require('playwright-core');
+          const assert=require('node:assert/strict');
+          (async()=>{
+            const browser=await chromium.launch({executablePath:process.env.CHROME_BIN,headless:true,args:['--no-sandbox']});
+            try{
+              for(const width of [320,375,390,430]){
+                const page=await browser.newPage({viewport:{width,height:844},isMobile:true,hasTouch:true,deviceScaleFactor:2});
+                const errors=[];page.on('pageerror',e=>errors.push(e.message));
+                await page.goto('http://127.0.0.1:8765/');
+                await page.waitForSelector('#activity');
+                async function fits(){assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'Horizontal overflow '+width)}
+                await fits();
+                await page.click('#petcare');
+                assert(await page.locator('#toast').textContent());
+                await page.click('[data-tab="learn"]');
+                await page.waitForFunction(()=>document.querySelector('#dictStatus').textContent.includes('JMdict '),{},{timeout:30000});
+                await page.fill('#answer','こたつ');
+                await page.click('#submit');
+                await page.waitForFunction(()=>document.querySelector('#message').textContent.includes('正解'),{},{timeout:30000});
+                await fits();
+                await page.click('#modeEn');
+                await page.waitForSelector('#enOptions button');
+                await page.locator('#enOptions button').first().click();
+                assert((await page.locator('#enFeedback').textContent()).length>0);
+                await page.click('#modeReview');
+                await page.click('[data-tab="talk"]');
+                await page.fill('#chatInput','我叫问号');
+                await page.locator('#chatForm button').click();
+                await page.fill('#chatInput','我的名字是什么');
+                await page.locator('#chatForm button').click();
+                assert((await page.locator('#chatlog').textContent()).includes('你告诉过我，你叫问号'));
+                await fits();
+                await page.click('[data-tab="shop"]');
+                await fits();
+                await page.reload();
+                await page.click('[data-tab="talk"]');
+                assert((await page.locator('#chatlog').textContent()).includes('问号'));
+                assert.deepEqual(errors,[]);
+                await page.close();
+                console.log('Mobile gameplay passed at viewport '+width+'px');
+              }
+            }finally{await browser.close()}
+          })().catch(e=>{console.error(e);process.exit(1)});
+          JS
+          node /tmp/xiaohui-test/smoke.cjs
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site
