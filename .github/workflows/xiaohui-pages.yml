@@ -160,6 +160,25 @@ jobs:
                   await page.evaluate(()=>{for(let k=0;k<8;k++)brushStroke()});
                   assert(await page.evaluate(()=>lifeMemory().plays>=2));
                   await page.evaluate(()=>{nextInviteAt=Date.now()+3600000});
+                  await page.click('[data-scene="garden"]');
+                  await page.click('#gardenPlant');
+                  await page.click('#gardenWater');
+                  await page.evaluate(()=>{petWorld().garden.planted=Date.now()-181000;gardenRender()});
+                  await page.click('#gardenHarvest');
+                  assert(await page.evaluate(()=>petWorld().treasures.includes('flower')));
+                  await page.click('#takePhoto');
+                  await page.click('#exploreScene');
+                  assert(await page.evaluate(()=>petWorld().photos.length===1&&petWorld().daily.explored.includes('garden')));
+                  await page.click('[data-scene="playroom"]');
+                  await page.click('#memoryStart');
+                  for(let k=0;k<3;k++){
+                    const pair=await page.evaluate(()=>{let g=memoryGame;let a=g.cards.findIndex((_,i)=>!g.matched.includes(i));let b=g.cards.findIndex((p,i)=>i!==a&&p===g.cards[a]&&!g.matched.includes(i));return [a,b]});
+                    await page.locator('#memoryBoard button').nth(pair[0]).click();
+                    await page.locator('#memoryBoard button').nth(pair[1]).click();
+                  }
+                  assert(await page.evaluate(()=>memoryGame.matched.length===6));
+                  await page.click('#memoryClose');
+                  await page.evaluate(()=>{nextInviteAt=Date.now()+3600000});
 
                   await page.click('[data-tab="learn"]');
                   await page.waitForSelector('#adventure');
@@ -193,6 +212,22 @@ jobs:
                   await page.waitForSelector('#enOptions button');
                   await page.locator('#enOptions button').first().click();
                   assert((await page.locator('#enFeedback').textContent()).length>0);
+                  await page.click('#modeWordLab');
+                  await page.waitForFunction(()=>document.querySelector('#labStatus').textContent.includes('WordNet'));
+                  await page.fill('#enChainInput','tree');
+                  await page.locator('#enChainForm button').click();
+                  await page.waitForFunction(()=>document.querySelector('#enChainFeedback').textContent.includes('正解'));
+                  await page.click('#labSpell');
+                  await page.waitForFunction(()=>holeQ!==null&&!holeBusy);
+                  await page.fill('#holeInput',await page.evaluate(()=>holeQ.mask.map(i=>holeQ.chars[i]).join('')));
+                  await page.locator('#holeForm button').click();
+                  assert((await page.locator('#holeFeedback').textContent()).includes('正解'));
+                  await page.selectOption('#holeLang','ja');
+                  await page.waitForFunction(()=>holeQ?.lang==='ja'&&!holeBusy);
+                  await page.fill('#holeInput',await page.evaluate(()=>holeQ.chars.join('')));
+                  await page.locator('#holeForm button').click();
+                  assert((await page.locator('#holeFeedback').textContent()).includes('正解'));
+                  await fits();
                   await page.click('#modeHard');
                   await page.waitForSelector('#hardOptions button');
                   await page.locator('#hardOptions button').first().click();
