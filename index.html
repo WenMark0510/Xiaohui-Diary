@@ -610,7 +610,7 @@ const priorPetClick=$('pet').onclick;$('pet').onclick=()=>{if(catGame){if(catGam
 const priorCall=$('callPet').onclick;$('callPet').onclick=()=>{if(catGame)return;catActionUntil=Date.now()+8000;priorCall()};
 const priorCareLife=care;care=function(k){if(catGame)cleanupCatGame();catActionUntil=Date.now()+9000;priorCareLife(k);if(k==='sleep'&&sleeping)dismissInvite();walkTo(50,24)};
 ambient=function(){renderRoom();if(document.hidden)return;inviteRender();if(catGame||sleeping)return;if(Date.now()>=nextInviteAt&&!catInvite){askPlay();nextInviteAt=Date.now()+90000}if(!$('home').classList.contains('on')||catInvite||Date.now()<catActionUntil||Date.now()<nextWalkAt)return;nextWalkAt=Date.now()+6500+Math.random()*6500;let p=Math.random();if(p<.50){let spots=[[26,24],[74,25],[48,18],[64,42],[35,35]],target=spots[Math.floor(Math.random()*spots.length)];walkTo(target[0],target[1]);lifePose('side','てくてく。','到处看看。');$('activity').textContent='小灰在房间里走来走去。'}else if(p<.72){lifePose('stretch','のびー。','伸个懒腰。');$('activity').textContent='小灰伸了个懒腰。'}else if(p<.86){lifePose('sleep','すやすや。','打个盹。');$('activity').textContent='小灰在打盹。';nextWalkAt=Date.now()+14000}else{lifePose('idle','のんびり。','发会儿呆。');$('activity').textContent='小灰静静趴在小窝里。'}};
-setInterval(ambient,2500);
+setInterval(()=>ambient(),2500);
 document.querySelectorAll('[data-tab]').forEach(b=>b.addEventListener('click',inviteRender));document.addEventListener('visibilitychange',()=>{if(!document.hidden){nextWalkAt=Date.now()+2000;inviteRender()}});
 drawCatLife();inviteRender();
 const hardBank={
@@ -700,8 +700,8 @@ $('memoryStart').onclick=startMemory;$('memoryClose').onclick=closeMemory;
 function renderWorldAlbum(){let w=petWorld(),a=$('petPhotos'),c=$('petCollection');if(!a||!c)return;a.replaceChildren();if(!w.photos.length)a.append(el('p','还没有照片。在小窝里拍一张吧。','muted'));for(let p of w.photos.slice().reverse()){let d=el('div',undefined,'pet-photo'),img=el('img');img.src=ASSETS[p.pose]||ASSETS.idle;img.alt='小灰';d.append(img,el('small',(worldScenes[p.scene]?.[0]||'小窝')+' · '+p.day+' '+p.time));a.append(d)}c.replaceChildren(el('p','已收集 '+w.treasures.length+'/'+worldTreasures.length+' 件','muted'));for(let [key,label,icon] of worldTreasures){let x=el('div',undefined,'reviewrow');x.append(el('span',(w.treasures.includes(key)?icon:'○')+' '+label),el('small',w.treasures.includes(key)?'已收藏':'未发现'));c.append(x)}}
 const oldWorldRender=render;render=function(){oldWorldRender();worldRender()};
 const oldStartCatWorld=startCatGame;startCatGame=function(k){closeMemory();oldStartCatWorld(k);worldRender()};const oldCleanupWorld=cleanupCatGame;cleanupCatGame=function(){oldCleanupWorld();worldRender()};
-const oldWorldAsk=askPlay;askPlay=function(force=false){if(memoryGame)return;oldWorldAsk(force)};
-const oldWorldAmbient=ambient;ambient=function(){if(memoryGame)return;oldWorldAmbient()};
+const oldWorldAsk=askPlay;askPlay=function(force=false){if(memoryGame&&memoryGame.matched.length<6)return;oldWorldAsk(force)};
+const oldWorldAmbient=ambient;ambient=function(){if(memoryGame&&memoryGame.matched.length<6)return;oldWorldAmbient()};
 setInterval(()=>{if(!$('gardenPanel').hidden)gardenRender()},1000);
 worldRender();
 let enManifestJob=null,enShards=new Map(),enDict=new Map();
