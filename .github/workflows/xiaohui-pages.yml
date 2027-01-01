@@ -105,6 +105,21 @@ jobs:
           (p/'LICENSE.txt').write_text(read('LICENSE'),encoding='utf-8')
           print('English WordNet single-word entries:',len(words))
           PY
+      - name: Package real cat sound effects
+        run: |
+          mkdir -p site/sounds
+          curl -fL --retry 3 --max-time 45 -A 'Xiaohui-Diary/1.0 (cat sound assets; github.com/WenMark0510/Xiaohui-Diary)' 'https://upload.wikimedia.org/wikipedia/commons/6/62/Meow.ogg' -o /tmp/xiaohui-meow.ogg
+          curl -fL --retry 3 --max-time 45 -A 'Xiaohui-Diary/1.0 (cat sound assets; github.com/WenMark0510/Xiaohui-Diary)' 'https://upload.wikimedia.org/wikipedia/commons/d/db/Purring_cat.oga' -o /tmp/xiaohui-purr.oga
+          ffmpeg -hide_banner -loglevel error -y -i /tmp/xiaohui-meow.ogg -ac 1 -ar 44100 -c:a libmp3lame -b:a 96k site/sounds/meow.mp3
+          ffmpeg -hide_banner -loglevel error -y -i /tmp/xiaohui-purr.oga -ac 1 -ar 44100 -c:a libmp3lame -b:a 96k site/sounds/purr.mp3
+          test -s site/sounds/meow.mp3 && test -s site/sounds/purr.mp3
+          cat > site/sounds/CREDITS.txt <<'TXT'
+          Meow: "Meow.ogg", recording of Silas by Dan Crosby, https://commons.wikimedia.org/wiki/File:Meow.ogg
+          CC BY-SA 3.0: https://creativecommons.org/licenses/by-sa/3.0/
+          Converted to mono MP3; game adjusts gain and playback rate. Modified recording remains under CC BY-SA 3.0.
+          Purr: "Purring cat.oga", by Mysid, https://commons.wikimedia.org/wiki/File:Purring_cat.oga
+          Public domain; converted to mono MP3. These recordings are not the real Xiaohui.
+          TXT
       - name: Check JavaScript and test mobile game
         run: |
           python3 - <<'PY'
@@ -134,6 +149,25 @@ jobs:
                   const errors=[];page.on('pageerror',e=>errors.push(e.message));
                   await page.goto('http://127.0.0.1:8765/');
                   await page.waitForSelector('#activity');
+                  assert.equal(await page.evaluate(()=>catPhase(8)),'morning');
+                  assert.equal(await page.evaluate(()=>catPhase(13)),'day');
+                  assert.equal(await page.evaluate(()=>catPhase(19)),'evening');
+                  assert.equal(await page.evaluate(()=>catPhase(23)),'night');
+                  assert((await page.locator('#feed').textContent()).includes('生牛肉'));
+                  for (const name of ['meow','purr']){
+                    const response=await page.request.get('http://127.0.0.1:8765/sounds/'+name+'.mp3');
+                    assert(response.ok()&&(await response.body()).length>1000);
+                  }
+                  await page.evaluate(()=>{routinePeek()});
+                  assert((await page.locator('#activity').textContent()).includes('悄悄'));
+                  await page.click('#pet');
+                  await page.click('#bedtimeTogether');
+                  assert(await page.evaluate(()=>routineTogether&&sleeping));
+                  await page.click('#bedtimeTogether');
+                  assert(await page.evaluate(()=>!routineTogether&&!sleeping));
+                  await page.click('[data-scene="living"]');
+                  await page.evaluate(()=>{lastCare=0;nextInviteAt=Date.now()+3600000;endRoutineActivity()});
+
                   async function fits(){const bad=await page.evaluate(()=>{let w=document.documentElement.clientWidth;return [...document.querySelectorAll('#app .panel,#app .entry,#app input:not([type=file]),#app select,.nav,#app .path-card,#app .ad-options button')].filter(e=>e.getClientRects().length).filter(e=>{let r=e.getBoundingClientRect();return r.left < -1 || r.right>w+1}).map(e=>e.id||e.className)});assert.deepEqual(bad,[],'Visible element overflow '+width)}
                   await fits();
                   await page.click('#petcare');
