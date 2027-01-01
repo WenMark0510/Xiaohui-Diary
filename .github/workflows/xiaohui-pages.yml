@@ -108,11 +108,24 @@ jobs:
       - name: Package real cat sound effects
         run: |
           mkdir -p site/sounds
+          if ! command -v ffmpeg >/dev/null; then sudo apt-get update -qq && sudo apt-get install -y ffmpeg; fi
           curl -fL --retry 3 --max-time 45 -A 'Xiaohui-Diary/1.0 (cat sound assets; github.com/WenMark0510/Xiaohui-Diary)' 'https://upload.wikimedia.org/wikipedia/commons/6/62/Meow.ogg' -o /tmp/xiaohui-meow.ogg
           curl -fL --retry 3 --max-time 45 -A 'Xiaohui-Diary/1.0 (cat sound assets; github.com/WenMark0510/Xiaohui-Diary)' 'https://upload.wikimedia.org/wikipedia/commons/d/db/Purring_cat.oga' -o /tmp/xiaohui-purr.oga
           ffmpeg -hide_banner -loglevel error -y -i /tmp/xiaohui-meow.ogg -ac 1 -ar 44100 -c:a libmp3lame -b:a 96k site/sounds/meow.mp3
           ffmpeg -hide_banner -loglevel error -y -i /tmp/xiaohui-purr.oga -ac 1 -ar 44100 -c:a libmp3lame -b:a 96k site/sounds/purr.mp3
           test -s site/sounds/meow.mp3 && test -s site/sounds/purr.mp3
+          python3 - <<'PY'
+          from pathlib import Path
+          import base64
+          p=Path('site/index.html')
+          html=p.read_text(encoding='utf-8')
+          for kind in ['meow','purr']:
+              token='__CAT_'+kind.upper()+'_MP3__'
+              assert token in html
+              data=base64.b64encode(Path('site/sounds/'+kind+'.mp3').read_bytes()).decode('ascii')
+              html=html.replace(token,'data:audio/mpeg;base64,'+data)
+          p.write_text(html,encoding='utf-8')
+          PY
           cat > site/sounds/CREDITS.txt <<'TXT'
           Meow: "Meow.ogg", recording of Silas by Dan Crosby, https://commons.wikimedia.org/wiki/File:Meow.ogg
           CC BY-SA 3.0: https://creativecommons.org/licenses/by-sa/3.0/
@@ -149,6 +162,13 @@ jobs:
                   const errors=[];page.on('pageerror',e=>errors.push(e.message));
                   await page.goto('http://127.0.0.1:8765/');
                   await page.waitForSelector('#activity');
+                  assert.equal(await page.locator('meta[name="viewport"]').getAttribute('content'),'width=device-width,initial-scale=1,viewport-fit=cover');
+                  assert(await page.evaluate(()=>catSoundUrls.meow.startsWith('data:audio/mpeg;base64,')&&catSoundUrls.purr.startsWith('data:audio/mpeg;base64,')));
+                  await page.click('#soundMeow');
+                  await page.waitForFunction(()=>document.querySelector('#soundStatus').textContent.includes('喵～'),{},{timeout:12000});
+                  await page.click('#soundPurr');
+                  await page.waitForFunction(()=>document.querySelector('#soundStatus').textContent.includes('呼噜呼噜'),{},{timeout:12000});
+
                   assert.equal(await page.evaluate(()=>catPhase(8)),'morning');
                   assert.equal(await page.evaluate(()=>catPhase(13)),'day');
                   assert.equal(await page.evaluate(()=>catPhase(19)),'evening');
