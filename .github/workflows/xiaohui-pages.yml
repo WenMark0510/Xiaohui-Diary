@@ -306,6 +306,20 @@ jobs:
                   await page.fill('#chatInput','我的名字是什么');
                   await page.locator('#chatForm button').click();
                   assert((await page.locator('#chatlog').textContent()).includes('你告诉过我，你叫问号'));
+                  assert.equal(await page.locator('#aiModel').inputValue(),'openai/gpt-4.1-mini');
+                  await page.evaluate(async()=>{
+                    const mockResult={message:{content:JSON.stringify({cn:'喵，今天一起玩吧。',ja:'一緒に遊ぼう。',en:'Let us play together.',pose:'happy'})}};
+                    window.mockAIModels=[];
+                    window.puter={auth:{isSignedIn:()=>true,getMonthlyUsage:async()=>({allowanceInfo:{remaining:100000000}})},ai:{chat:async(prompt,opts)=>{window.mockAIModels.push(opts.model);return mockResult}}};
+                    cloudOn=true;cloudReady=true;refreshCloud();
+                    await sendChat('测试联网聊天');
+                  });
+                  assert(await page.evaluate(()=>mockAIModels[0]==='openai/gpt-4.1-mini'&&ensureExt().chat.at(-1).model==='GPT-4.1 mini'));
+                  await page.selectOption('#aiModel','anthropic/claude-haiku-4-5');
+                  await page.evaluate(async()=>{await sendChat('测试切换模型')});
+                  assert(await page.evaluate(()=>mockAIModels[1]==='anthropic/claude-haiku-4-5'&&ensureExt().chat.at(-1).model==='Claude Haiku 4.5'));
+                  await page.evaluate(()=>{cloudOn=false;cloudReady=false;refreshCloud();delete window.puter});
+
                   await fits();
                   await page.click('[data-tab="album"]');
                   await page.fill('#diaryTitle','Private test');
