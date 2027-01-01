@@ -98,6 +98,29 @@ jobs:
                   await fits();
                   await page.click('#petcare');
                   assert(await page.locator('#toast').textContent());
+                  await page.evaluate(()=>{nextInviteAt=Date.now()+3600000;askPlay(true)});
+                  await page.waitForSelector('#catInvite:not([hidden])');
+                  await page.click('#inviteNo');
+                  await page.evaluate(()=>{nextInviteAt=Date.now()+3600000});
+                  await page.click('#chaseStart');
+                  await page.waitForSelector('#playtoy.on');
+                  await page.click('#playtoy');
+                  await page.waitForFunction(()=>catGame?.count===1);
+                  await page.click('#playStop');
+                  await page.click('#hideStart');
+                  await page.waitForSelector('.hideSpot.on');
+                  for(let k=0;k<3;k++){
+                    await page.waitForFunction(()=>catGame?.kind==='hide'&&!catGame.lock);
+                    const spot=await page.evaluate(()=>catGame.spot);
+                    await page.click('.hideSpot[data-spot="'+spot+'"]');
+                  }
+                  await page.waitForFunction(()=>catGame===null);
+                  assert(await page.evaluate(()=>lifeMemory().plays>=1));
+                  await page.click('#brushStart');
+                  await page.evaluate(()=>{for(let k=0;k<8;k++)brushStroke()});
+                  assert(await page.evaluate(()=>lifeMemory().plays>=2));
+                  await page.evaluate(()=>{nextInviteAt=Date.now()+3600000});
+
                   await page.click('[data-tab="learn"]');
                   await page.waitForSelector('#adventure');
                   await fits();
@@ -130,6 +153,11 @@ jobs:
                   await page.waitForSelector('#enOptions button');
                   await page.locator('#enOptions button').first().click();
                   assert((await page.locator('#enFeedback').textContent()).length>0);
+                  await page.click('#modeHard');
+                  await page.waitForSelector('#hardOptions button');
+                  await page.locator('#hardOptions button').first().click();
+                  assert((await page.locator('#hardFeedback').textContent()).length>0);
+                  await fits();
                   await page.click('#modeReview');
                   await page.click('[data-tab="talk"]');
                   await page.fill('#chatInput','我叫问号');
