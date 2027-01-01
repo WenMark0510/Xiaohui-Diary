@@ -1,0 +1,80 @@
+name: Xiaohui Pages with JMdict
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/configure-pages@v5
+      - name: Build site and dictionary
+        run: |
+          mkdir -p site/dict
+          cp index.html site/index.html
+          python3 - <<'PY'
+          import hashlib, json, re, unicodedata, urllib.request, zipfile
+          from collections import defaultdict
+          from pathlib import Path
+          def request(url):
+              return urllib.request.urlopen(urllib.request.Request(url,headers={'User-Agent':'Xiaohui-Diary-dictionary-builder'}),timeout=120)
+          with request('https://api.github.com/repos/scriptin/jmdict-simplified/releases/latest') as f: release=json.load(f)
+          asset=next(a for a in release['assets'] if re.fullmatch(r'jmdict-eng-[0-9].*\.json\.zip',a['name']))
+          with request(asset['browser_download_url']) as f: b=f.read()
+          digest=asset.get('digest') or ''
+          if digest.startswith('sha256:'): assert hashlib.sha256(b).hexdigest()==digest[7:]
+          Path('/tmp/jmdict.zip').write_bytes(b)
+          with zipfile.ZipFile('/tmp/jmdict.zip') as z:
+              with z.open(next(n for n in z.namelist() if n.endswith('.json'))) as f: data=json.load(f)
+          def hira(s):
+              return ''.join(chr(ord(c)-96) if 0x30a1<=ord(c)<=0x30f6 else c for c in unicodedata.normalize('NFKC',s))
+          shards=defaultdict(dict); count=0
+          for e in data['words']:
+              found=False
+              for k in e.get('kana',[]):
+                  r=hira(k['text'])
+                  if not re.fullmatch('[ぁ-ゖー]+',r): continue
+                  restrictions=k.get('appliesToKanji',['*'])
+                  forms=[x for x in e.get('kanji',[]) if '*' in restrictions or x['text'] in restrictions] or [{'text':k['text'],'common':k.get('common',False)}]
+                  for f in forms:
+                      w=f['text']; gloss=[]
+                      for sense in e.get('sense',[]):
+                          kr=sense.get('appliesToKana',['*']); wr=sense.get('appliesToKanji',['*'])
+                          if ('*' not in kr and k['text'] not in kr) or ('*' not in wr and w not in wr): continue
+                          gloss.extend(g['text'] for g in sense.get('gloss',[]) if g.get('lang','eng')=='eng')
+                      key=(w,r); meaning='; '.join(dict.fromkeys(gloss[:3])); common=bool(k.get('common') or f.get('common'))
+                      old=shards[r[0]].get(key)
+                      if old: meaning=old[2] or meaning; common=old[3] or common
+                      shards[r[0]][key]=[w,r,meaning,common]; found=True
+              count+=found
+          assert count>200000 and any(row[1]=='こわい' for row in shards['こ'].values())
+          p=Path('site/dict')
+          meta={'entries':count,'forms':sum(map(len,shards.values())),'shards':{},'source':'JMdict / EDRDG via jmdict-simplified','release':release['tag_name'],'license':'CC BY-SA 4.0'}
+          for k,rows in shards.items():
+              name=f'{ord(k):04x}.json';meta['shards'][k]=name
+              (p/name).write_text(json.dumps(list(rows.values()),ensure_ascii=False,separators=(',',':')),encoding='utf-8')
+          (p/'manifest.json').write_text(json.dumps(meta,ensure_ascii=False),encoding='utf-8')
+          (p/'NOTICE.txt').write_text('JMdict dictionary data by Electronic Dictionary Research and Development Group (EDRDG), Jim Breen and contributors. https://www.edrdg.org/wiki/JMdict-EDICT_Dictionary_Project.html\nLicensed CC BY-SA 4.0 https://creativecommons.org/licenses/by-sa/4.0/\nConverted to JSON by scriptin/jmdict-simplified, then normalized and sharded for this game. Source release: '+release['html_url']+'\n',encoding='utf-8')
+          print('JMdict entries:',meta['entries'],'forms:',meta['forms'])
+          PY
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy
+        id: deployment
+        uses: actions/deploy-pages@v4
