@@ -404,6 +404,52 @@ const chapters=[
 ['落ち着く','おちつく','calm down','平静下来','気持ちが落ち着く。','気持ち|が|落ち着く|。','I feel calm.','I|feel|calm|.'],
 ['振り返る','ふりかえる','reflect on','回顾','一日を振り返る。','一日|を|振り返る|。','I reflect on my day.','I|reflect on|my|day|.']]}
 ];
+
+const sceneDialogue=[
+[
+['何を食べようか？','魚にしよう。','What shall we eat?','Let us have fish.','一起吃鱼吧。'],
+['何を飲みたい？','水が飲みたい。','What would you like to drink?','I would like some water.','想喝水。'],
+['お腹が空いた？','うん、空いた。','Are you hungry?','Yes, I am.','嗯，饿了。'],
+['おやつはどう？','少しだけ欲しいな。','Would you like a snack?','Just a little, please.','想吃一点点。'],
+['朝ご飯は誰が用意する？','私が用意するね。','Who will prepare breakfast?','I will prepare it.','我来准备。'],
+['急いで食べなくてもいいよ。','ゆっくり味わうね。','There is no need to rush.','I will take my time and enjoy it.','我慢慢品尝。']
+],[
+['暑いね。どうしよう？','窓を開けよう。','It is hot. What shall we do?','Let us open the window.','打开窗户吧。'],
+['外はどう？','雨が降っているよ。','How is it outside?','It is raining.','正在下雨。'],
+['外が白いね。','雪が積もったんだね。','It is white outside.','The snow has settled.','雪积起来了。'],
+['窓辺はどう？','日差しが暖かいよ。','How is it by the window?','The sunshine is warm.','阳光很温暖。'],
+['何を見ているの？','空を眺めているよ。','What are you looking at?','I am gazing at the sky.','我在望着天空。'],
+['今日はどんな一日？','穏やかな一日だね。','What kind of day is it?','It is a peaceful day.','是平静的一天。']
+],[
+['何を読むの？','本を読むよ。','What are you going to read?','I am going to read a book.','我要读书。'],
+['この単語はどうする？','覚えておくね。','What about this word?','I will remember it.','我会记住它。'],
+['どのくらい練習する？','毎日練習するよ。','How often do you practise?','I practise every day.','每天练习。'],
+['間違えちゃった。','一緒に直そう。','I made a mistake.','Let us correct it together.','一起纠正吧。'],
+['どんな力を身につけたい？','英語を身につけたい。','What skill would you like to acquire?','I want to learn English.','想掌握英语。'],
+['課題はもう始めた？','今、取り組んでいるよ。','Have you started the task?','I am working on it now.','正在做这个任务。']
+],[
+['誰が来たの？','友達だよ。','Who is here?','It is a friend.','是朋友。'],
+['誰を招こうか？','小白を招こう。','Who shall we invite?','Let us invite Xiaobai.','邀请小白吧。'],
+['友達に会ったら？','挨拶をしよう。','What do we do when we meet a friend?','Let us say hello.','打个招呼吧。'],
+['おやつが一つしかないね。','半分ずつ分けよう。','There is only one snack.','Let us share it.','我们一人一半。'],
+['あの人、座りたそうだね。','席を譲ろう。','That person looks tired.','Let us offer them our seat.','让座吧。'],
+['友達が元気ないね。','声をかけてみよう。','Our friend seems sad.','Let us check on them.','关心一下吧。']
+],[
+['どこへ行くの？','駅へ行くよ。','Where are you going?','I am going to the station.','去车站。'],
+['ここで何をする？','店に入ろう。','What shall we do here?','Let us go into the shop.','进商店吧。'],
+['何を買うの？','パンを買うよ。','What are you going to buy?','I am going to buy some bread.','买面包。'],
+['レシートは要りますか？','はい、お願いします。','Would you like a receipt?','Yes, please.','好的，麻烦了。'],
+['電車は何時かな？','時間を確かめよう。','When is the train?','Let us check the time.','确认一下时间吧。'],
+['駅で何をするの？','友達を見送るよ。','What will you do at the station?','I will see my friend off.','去送别朋友。']
+],[
+['もう眠い？','うん、眠いよ。','Are you sleepy already?','Yes, I am sleepy.','嗯，困了。'],
+['寒いね。','毛布を掛けよう。','It is cold, is it not?','Let us get a blanket.','盖上毯子吧。'],
+['おやすみ。','いい夢を見てね。','Good night.','Sweet dreams.','做个好梦。'],
+['今日は疲れたね。','少し休もう。','We are tired today.','Let us rest a little.','稍微休息一下吧。'],
+['気持ちはどう？','少し落ち着いたよ。','How are you feeling?','I feel a little calmer.','心情平静了一点。'],
+['寝る前に何をしよう？','今日を振り返ろう。','What shall we do before bed?','Let us reflect on today.','回顾今天吧。']
+]];
+
 const lifeScenes={
 breakfast:['eat','お腹が空いたね。','Shall we have breakfast?','我们一起吃早饭吧。',0],
 window:['side','外を見てみよう。','Let us look outside.','一起看看窗外。',1],
@@ -422,21 +468,21 @@ function showAdventure(){reviewMode=false;for(let id of ['chain','quiz','english
 const previousSetLearning=setLearning;setLearning=function(mode){$('adventure').hidden=true;$('modeAdventure').className='secondary';previousSetLearning(mode)};
 $('modeAdventure').onclick=showAdventure;$('goAdventure').onclick=()=>{document.querySelector('[data-tab="learn"]').click();showAdventure()};
 $('adLang').onchange=()=>{journey().lang=$('adLang').value;save();renderPath()};$('adLevel').onchange=()=>{journey().level=$('adLevel').value;save();renderPath()};for(let b of document.querySelectorAll('[data-admode]'))b.onclick=()=>{journey().mode=b.dataset.admode;save();renderPath()};
-function makeQuestion(row,lang,mode,chapter){let word=lang==='ja'?row[0]:row[2],reading=lang==='ja'?row[1]:row[2],sentence=lang==='ja'?row[4]:row[6],pieces=(lang==='ja'?row[5]:row[7]).split('|'),others=shuffle(chapters[chapter].rows.filter(r=>r!==row)).slice(0,3),choices=shuffle([row[3],...others.map(r=>r[3])]);return {row,lang,mode,word,reading,sentence,pieces,choices}}
-function startAdventure(){let j=journey();if(!chapterUnlocked(j.chapter))return;let rows=chapters[j.chapter].rows,deck=shuffle([...rows]),modes=['match','order','spell','dialogue','listen','match'];if(j.level==='mid')deck=shuffle([...rows.slice(3),...rows.slice(0,3)]);adSession={chapter:j.chapter,lang:j.lang,level:j.level,mode:j.mode,idx:0,score:0,mistakes:[],answered:false,selected:[],qs:deck.map((row,i)=>makeQuestion(row,j.lang==='both'?(i%2===0?'ja':'en'):j.lang,j.mode==='mix'?modes[i]:j.mode,j.chapter))};adPage('play');renderAdQuestion()}
+function makeQuestion(row,lang,mode,chapter){let word=lang==='ja'?row[0]:row[2],reading=lang==='ja'?row[1]:row[2],sentence=lang==='ja'?row[4]:row[6],pieces=(lang==='ja'?row[5]:row[7]).split('|'),others=shuffle(chapters[chapter].rows.filter(r=>r!==row)).slice(0,3),choices=shuffle([row[3],...others.map(r=>r[3])]);let dialog=null;if(mode==='dialogue'){let data=sceneDialogue[chapter],d=data[chapters[chapter].rows.indexOf(row)],i=lang==='ja'?1:3;dialog={prompt:d[i-1],answer:d[i],cn:d[4],choices:shuffle([d[i],...shuffle(data.filter(x=>x!==d)).slice(0,3).map(x=>x[i])])}}return {row,lang,mode,word,reading,sentence,pieces,choices,dialog}}
+function startAdventure(){let j=journey();if(!chapterUnlocked(j.chapter))return;let rows=chapters[j.chapter].rows.slice(j.level==='mid'?3:0,j.level==='mid'?6:3),deck=[...shuffle([...rows]),...shuffle([...rows])],modes=['match','order','spell','dialogue','listen','match'];adSession={chapter:j.chapter,lang:j.lang,level:j.level,mode:j.mode,idx:0,score:0,mistakes:[],answered:false,selected:[],qs:deck.map((row,i)=>makeQuestion(row,j.lang==='both'?(i<3?'ja':'en'):j.lang,j.mode==='mix'?modes[i]:j.mode,j.chapter))};adPage('play');renderAdQuestion()}
 function qNow(){return adSession.qs[adSession.idx]}
-function renderAdQuestion(){let a=adSession,q=qNow();a.answered=false;a.selected=[];$('adCat').src=ASSETS.side;$('adProgress').textContent=(a.idx+1)+' / '+a.qs.length;$('adScore').textContent='已答对 '+a.score;$('adBar').style.width=(a.idx/a.qs.length*100)+'%';$('adKind').textContent=(q.lang==='ja'?'日本語':'English')+' · '+({match:'词义挑战',order:'句子拼图',listen:'听音辨义',spell:'拼写练习',dialogue:'情境对话'}[q.mode]);$('adOptions').replaceChildren();$('adFeedback').textContent='';$('adBuild').hidden=true;$('adSpell').hidden=true;$('adListen').hidden=q.mode!=='listen';$('adNext').disabled=true;$('adInput').value='';$('adInput').lang=q.lang==='ja'?'ja':'en';$('adInput').disabled=false;$('adSpell').querySelector('button').disabled=false;$('adCheck').disabled=false;$('adUndo').disabled=false;
+function renderAdQuestion(){let a=adSession,q=qNow();a.answered=false;a.selected=[];$('adCat').src=ASSETS.side;$('adProgress').textContent=(a.idx+1)+' / '+a.qs.length;$('adScore').textContent='已答对 '+a.score;$('adBar').style.width=(a.idx/a.qs.length*100)+'%';$('adKind').textContent=(q.lang==='ja'?'日本語':'English')+' · '+({match:'词义挑战',order:'句子拼图',listen:'听音辨义',spell:'拼写练习',dialogue:'情境对话'}[q.mode]);$('adOptions').replaceChildren();$('adFeedback').textContent='';$('adBuild').hidden=true;$('adSpell').hidden=true;$('adListen').hidden=q.mode!=='listen';$('adNext').disabled=true;$('adNext').textContent='下一题';$('adInput').value='';$('adInput').lang=q.lang==='ja'?'ja':'en';$('adInput').disabled=false;$('adSpell').querySelector('button').disabled=false;$('adCheck').disabled=false;$('adUndo').disabled=false;
 if(q.mode==='match'||q.mode==='listen'){$('adPrompt').textContent=q.mode==='listen'?'听小灰说出的单词，选择正确意思。':q.word;$('adListen').onclick=()=>speak(q.word,q.lang==='ja'?'ja-JP':'en-GB');for(let v of q.choices)$('adOptions').append(btn(v,()=>adAnswer(v===q.row[3],v),'secondary'))}
 else if(q.mode==='order'){$('adPrompt').textContent='把下面的词块排成一句自然的话。';$('adBuild').hidden=false;a.pool=shuffle(q.pieces.map((t,i)=>({t,i})));drawTokens()}
 else if(q.mode==='spell'){$('adPrompt').textContent=q.lang==='ja'?'输入「'+q.row[3]+'」的日语（汉字或假名）':'输入「'+q.row[3]+'」的英语';$('adSpell').hidden=false}
-else{$('adPrompt').textContent='小灰：'+(q.lang==='ja'?'「'+q.sentence+'」':'“'+q.sentence+'”')+'\n这句话里，「'+q.word+'」是什么意思？';for(let v of q.choices)$('adOptions').append(btn(v,()=>adAnswer(v===q.row[3],v),'secondary'))}}
+else{$('adPrompt').textContent='小灰：'+q.dialog.prompt+'\n选择最自然的回应。';$('adListen').hidden=false;$('adListen').onclick=()=>speak(q.dialog.prompt,q.lang==='ja'?'ja-JP':'en-GB');for(let v of q.dialog.choices)$('adOptions').append(btn(v,()=>adAnswer(v===q.dialog.answer,v),'secondary'))}}
 function drawTokens(){let a=adSession,q=qNow();$('adTokens').replaceChildren(...a.selected.map(i=>btn(q.pieces[i],()=>{if(a.answered)return;a.selected=a.selected.filter(x=>x!==i);drawTokens()})));$('adPool').replaceChildren(...a.pool.filter(x=>!a.selected.includes(x.i)).map(x=>btn(x.t,()=>{if(a.answered)return;a.selected.push(x.i);drawTokens()})));$('adCheck').disabled=a.selected.length!==q.pieces.length||a.answered}
 $('adUndo').onclick=()=>{if(adSession&&!adSession.answered){adSession.selected=[];drawTokens()}};$('adCheck').onclick=()=>{let q=qNow(),a=adSession;if(a.answered)return;let result=a.selected.map(i=>q.pieces[i]).join('|');adAnswer(result===q.pieces.join('|'),result.replaceAll('|',q.lang==='en'?' ':'') )};
 $('adSpell').onsubmit=e=>{e.preventDefault();if(!adSession||adSession.answered)return;let q=qNow(),v=$('adInput').value.trim();if(!v)return;let norm=q.lang==='ja'?n(v):v.toLowerCase().replace(/\s+/g,' ');adAnswer(q.lang==='ja'?[n(q.word),n(q.reading)].includes(norm):norm===q.word.toLowerCase(),v)};
-function adAnswer(yes,v){let a=adSession,q=qNow();if(a.answered)return;a.answered=true;for(let b of $('adOptions').children){b.disabled=true;if(b.textContent===q.row[3])b.classList.add('right');else if(b.textContent===v)b.classList.add('wrong')}$('adInput').disabled=true;$('adSpell').querySelector('button').disabled=true;$('adCheck').disabled=true;$('adUndo').disabled=true;for(let b of [...$('adTokens').children,...$('adPool').children])b.disabled=true;
+function adAnswer(yes,v){let a=adSession,q=qNow();if(a.answered)return;a.answered=true;for(let b of $('adOptions').children){b.disabled=true;if(b.textContent===(q.dialog?q.dialog.answer:q.row[3]))b.classList.add('right');else if(b.textContent===v)b.classList.add('wrong')}$('adInput').disabled=true;$('adSpell').querySelector('button').disabled=true;$('adCheck').disabled=true;$('adUndo').disabled=true;for(let b of [...$('adTokens').children,...$('adPool').children])b.disabled=true;
 track(q.lang,q.word,q.sentence,[q.row[3],...q.choices.filter(x=>x!==q.row[3])],yes);if(yes){a.score++;reward(1,q.word);addGrowth(1);$('adCat').src=ASSETS.happy}else{a.mistakes.push(q);$('adCat').src=ASSETS.shy}
-$('adScore').textContent='已答对 '+a.score;$('adFeedback').textContent=(yes?'正解！ +1 鱼干 · +1 成长值':'慢慢来，已经记入错词本。')+'\n'+q.word+' · '+q.row[3]+'\n'+q.sentence;$('adNext').disabled=false;$('adNext').textContent=a.idx===a.qs.length-1?'完成关卡':'下一题'}
-function finishAdventure(){let a=adSession,j=journey(),key=a.chapter+'|'+a.lang+'|'+a.mode,passed=a.score>=4,first=passed&&!j.cleared[key];if(passed){j.cleared[key]=Math.max(j.cleared[key]||0,a.score);if(first){state.fish+=3;addGrowth(3);j.memories.push(day()+' · '+chapters[a.chapter].title+' 通关');j.memories=j.memories.slice(-80)}}save();render();adPage('result');$('adResultTitle').textContent=passed?'小灰和你一起通关啦！':'再练一次就更熟悉啦';$('adResultText').textContent=a.score+' / '+a.qs.length+' 题正确'+(first?' · 首次通关奖励 3 鱼干 +3 成长值':'')+(passed&&a.chapter<chapters.length-1?' · 下一场景已解锁':'');$('adResultDetails').replaceChildren();if(a.mistakes.length)for(let q of a.mistakes)$('adResultDetails').append(el('p',q.word+' · '+q.row[3],'muted'));$('adCat').src=passed?ASSETS.happy:ASSETS.shy;adSession=null}
+$('adScore').textContent='已答对 '+a.score;$('adFeedback').textContent=(yes?'正解！ +1 鱼干 · +1 成长值':'慢慢来，已经记入错词本。')+'\n'+(q.dialog?q.dialog.answer+' · '+q.dialog.cn:q.word+' · '+q.row[3]+'\n'+q.sentence);$('adNext').disabled=false;$('adNext').textContent=a.idx===a.qs.length-1?'完成关卡':'下一题'}
+function finishAdventure(){let a=adSession,j=journey(),key=a.chapter+'|'+a.lang+'|'+a.mode+'|'+a.level,passed=a.score>=4,first=passed&&!j.cleared[key];if(passed){j.cleared[key]=Math.max(j.cleared[key]||0,a.score);if(first){state.fish+=3;addGrowth(3);j.memories.push(day()+' · '+chapters[a.chapter].title+' 通关');j.memories=j.memories.slice(-80)}}save();render();adPage('result');$('adResultTitle').textContent=passed?'小灰和你一起通关啦！':'再练一次就更熟悉啦';$('adResultText').textContent=a.score+' / '+a.qs.length+' 题正确'+(first?' · 首次通关奖励 3 鱼干 +3 成长值':'')+(passed&&a.chapter<chapters.length-1?' · 下一场景已解锁':'');$('adResultDetails').replaceChildren();if(a.mistakes.length)for(let q of a.mistakes)$('adResultDetails').append(el('p',q.dialog?q.dialog.answer+' · '+q.dialog.cn:q.word+' · '+q.row[3],'muted'));$('adCat').src=passed?ASSETS.happy:ASSETS.shy;adSession=null}
 $('adNext').onclick=()=>{if(!adSession||!adSession.answered)return;if(adSession.idx+1===adSession.qs.length)finishAdventure();else{adSession.idx++;renderAdQuestion();$('adNext').textContent='下一题'}};$('adExit').onclick=()=>{adSession=null;adPage('select');renderPath()};$('adBack').onclick=()=>{adPage('select');renderPath()};$('adAgain').onclick=startAdventure;$('adStart').onclick=startAdventure;
 for(let b of document.querySelectorAll('[data-life]'))b.onclick=()=>{let [p,ja,en,cn,i]=lifeScenes[b.dataset.life];lastAction=Date.now();if(!sleeping)pose(p==='sleep'?'idle':p,ja,cn,'♡');let d=$('lifeReply');d.replaceChildren(el('p',ja),el('p',en),el('small',cn),btn('听日语',()=>speak(ja,'ja-JP')),btn('听英语',()=>speak(en,'en-GB')),btn('学习这个场景',()=>{let j=journey();j.chapter=chapterUnlocked(i)?i:Math.max(0,chapters.findIndex((_,k)=>!chapterUnlocked(k))-1);save();document.querySelector('[data-tab="learn"]').click();showAdventure();adPage('select');renderPath()},'primary'))};
 const priorReward=reward;reward=function(amount,word){priorReward(amount,word);if(amount===2)addGrowth(1)};
