@@ -307,12 +307,26 @@ jobs:
                   await page.locator('#chatForm button').click();
                   assert((await page.locator('#chatlog').textContent()).includes('你告诉过我，你叫问号'));
                   await fits();
+                  await page.click('[data-tab="album"]');
+                  await page.fill('#diaryTitle','Private test');
+                  await page.fill('#diaryText','Private diary test');
+                  await page.click('#diarySave');
+                  assert(await page.evaluate(()=>journal().length===1&&!journal()[0].share&&!journal()[0].due));
+                  await page.fill('#diaryTitle','Shared test');
+                  await page.fill('#diaryText','Today I studied English.');
+                  await page.check('#diaryShare');
+                  await page.click('#diarySave');
+                  await page.evaluate(async()=>{journal()[1].due=Date.now()-1;diaryLastCheck=0;await maybeDiaryComment()});
+                  assert(await page.evaluate(()=>!journal()[0].comment&&journal()[1].comment&&!journal()[1].comment.ai));
+                  await fits();
                   await page.click('[data-tab="shop"]');
                   await fits();
                   await page.reload();
                   await page.click('[data-tab="talk"]');
                   assert((await page.locator('#chatlog').textContent()).includes('问号'));
                   assert(await page.evaluate(()=>journey().points>=9));
+                  assert(await page.evaluate(()=>journal().length===2&&!journal()[0].share&&!!journal()[1].comment));
+
                   assert.deepEqual(errors,[]);
                   await page.close();
                   console.log(engine.name()+' mobile gameplay passed at viewport '+width+'px');
