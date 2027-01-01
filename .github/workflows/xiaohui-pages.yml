@@ -65,6 +65,46 @@ jobs:
           (p/'NOTICE.txt').write_text('JMdict dictionary data by Electronic Dictionary Research and Development Group (EDRDG), Jim Breen and contributors. https://www.edrdg.org/wiki/JMdict-EDICT_Dictionary_Project.html\nLicensed CC BY-SA 4.0 https://creativecommons.org/licenses/by-sa/4.0/\nConverted to JSON by scriptin/jmdict-simplified, then normalized and sharded for this game. Source release: '+release['html_url']+'\n',encoding='utf-8')
           print('JMdict entries:',meta['entries'],'forms:',meta['forms'])
           PY
+      - name: Build English WordNet dictionary
+        run: |
+          python3 - <<'PY'
+          import json, re, urllib.request, zipfile, io
+          from collections import defaultdict
+          from pathlib import Path
+          url='https://raw.githubusercontent.com/nltk/nltk_data/gh-pages/packages/corpora/wordnet.zip'
+          with urllib.request.urlopen(url,timeout=120) as f: z=zipfile.ZipFile(io.BytesIO(f.read()))
+          def read(name):
+              return z.read(next(n for n in z.namelist() if n.endswith('/'+name))).decode('utf-8',errors='replace')
+          words={}
+          for pos in ['noun','verb','adj','adv']:
+              definitions={}
+              for line in read('data.'+pos).splitlines():
+                  if not re.match(r'^\d{8} ',line): continue
+                  a,sep,gloss=line.partition('|')
+                  if sep: definitions[a.split()[0]]=gloss.strip().split('; "')[0][:350]
+              for line in read('index.'+pos).splitlines():
+                  if not line or line[0].isspace(): continue
+                  fields=line.split()
+                  if len(fields)<7: continue
+                  w=fields[0]
+                  if not re.fullmatch(r'[a-z]{2,28}',w): continue
+                  count=int(fields[2]); ptr=int(fields[3]); tagged=int(fields[5+ptr])
+                  offsets=fields[6+ptr:]
+                  gloss=definitions.get(offsets[0],'') if offsets else ''
+                  if not gloss: continue
+                  entry=words.setdefault(w,{'w':w,'m':[],'score':0})
+                  entry['score']=max(entry['score'],tagged*10+min(count,9))
+                  if len(entry['m'])<3 and gloss not in entry['m']: entry['m'].append(gloss)
+          assert len(words)>40000 and all(w in words for w in ['cat','tree','apple','education','society'])
+          p=Path('site/english');p.mkdir(parents=True,exist_ok=True)
+          buckets=defaultdict(list)
+          for w,v in sorted(words.items()):
+              buckets[w[0]].append([w,'; '.join(v['m']),v['score']])
+          for k,v in buckets.items(): (p/(k+'.json')).write_text(json.dumps(v,ensure_ascii=False,separators=(',',':')),encoding='utf-8')
+          (p/'manifest.json').write_text(json.dumps({'count':len(words),'source':'Princeton WordNet 3.0','shards':sorted(buckets)}))
+          (p/'LICENSE.txt').write_text(read('LICENSE'),encoding='utf-8')
+          print('English WordNet single-word entries:',len(words))
+          PY
       - name: Check JavaScript and test mobile game
         run: |
           python3 - <<'PY'
