@@ -306,19 +306,25 @@ jobs:
                   await page.fill('#chatInput','我的名字是什么');
                   await page.locator('#chatForm button').click();
                   assert((await page.locator('#chatlog').textContent()).includes('你告诉过我，你叫问号'));
-                  assert.equal(await page.locator('#aiModel').inputValue(),'openai/gpt-4.1-mini');
-                  await page.evaluate(async()=>{
-                    const mockResult={message:{content:JSON.stringify({cn:'喵，今天一起玩吧。',ja:'一緒に遊ぼう。',en:'Let us play together.',pose:'happy'})}};
-                    window.mockAIModels=[];
-                    window.puter={auth:{isSignedIn:()=>true,getMonthlyUsage:async()=>({allowanceInfo:{remaining:100000000}})},ai:{chat:async(prompt,opts)=>{window.mockAIModels.push(opts.model);return mockResult}}};
-                    cloudOn=true;cloudReady=true;refreshCloud();
-                    await sendChat('测试联网聊天');
-                  });
-                  assert(await page.evaluate(()=>mockAIModels[0]==='openai/gpt-4.1-mini'&&ensureExt().chat.at(-1).model==='GPT-4.1 mini'));
-                  await page.selectOption('#aiModel','anthropic/claude-haiku-4-5');
-                  await page.evaluate(async()=>{await sendChat('测试切换模型')});
-                  assert(await page.evaluate(()=>mockAIModels[1]==='anthropic/claude-haiku-4-5'&&ensureExt().chat.at(-1).model==='Claude Haiku 4.5'));
-                  await page.evaluate(()=>{cloudOn=false;cloudReady=false;refreshCloud();delete window.puter});
+
+                  assert.equal(await page.locator('#aiModel').inputValue(),'openrouter/free');
+                  await page.route('https://openrouter.ai/api/v1/key',route=>route.fulfill({json:{data:{label:'Test only'}}}));
+                  await page.route('https://openrouter.ai/api/v1/models',route=>route.fulfill({json:{data:[{id:'test/sample:free',name:'Test Free',pricing:{prompt:'0',completion:'0'},architecture:{output_modalities:['text']}},{id:'test/paid',name:'Test Paid',pricing:{prompt:'1',completion:'1'}}]}}));
+                  const requests=[];
+                  await page.route('https://openrouter.ai/api/v1/chat/completions',route=>{requests.push(route.request().postDataJSON());return route.fulfill({json:{model:'test/sample:free',choices:[{message:{content:JSON.stringify({cn:'喵，今天一起玩吧。',ja:'一緒に遊ぼう。',en:'Let us play together.',pose:'happy'})}}]}})});
+                  await page.evaluate(()=>connectOR('sk-or-v1-fake-test-only-not-a-real-key'));
+                  await page.waitForFunction(()=>cloudOn&&Object.prototype.hasOwnProperty.call(companionModels,'test/sample:free'));
+                  await page.evaluate(()=>sendChat('测试联网聊天'));
+                  assert.equal(requests[0].model,'openrouter/free');
+                  assert(!('models' in requests[0]));
+                  assert(await page.evaluate(()=>ensureExt().chat.at(-1).ai&&ensureExt().chat.at(-1).model==='Test Free'));
+                  await page.selectOption('#aiModel','test/sample:free');
+                  await page.evaluate(()=>sendChat('测试切换模型'));
+                  assert.equal(requests[1].model,'test/sample:free');
+                  assert.equal(await page.locator('#aiModel option[value="test/paid"]').count(),0);
+                  assert(await page.evaluate(()=>!JSON.stringify(state).includes('fake-test-only')));
+                  await page.click('#aiDisable');
+                  assert(await page.evaluate(()=>!cloudOn&&!orKey));
 
                   await fits();
                   await page.click('[data-tab="album"]');
